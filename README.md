@@ -61,4 +61,4 @@ An interactive four-page Power BI sales analytics report built on SQL Server gol
 ├── sql/                                         # Gold-layer SQL views and scripts
 ├── LICENSE                                      # MIT License
 └── README.md                                    # Project documentation and overview
-```[cite: 38, 39, 40, 41, 42, 43]
+```
