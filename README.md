@@ -1,5 +1,6 @@
 # AdventureWorks Sales Analytics (Power BI)
 
+[![Power BI Report](https://img.shields.io/badge/Power%20BI-PBIX_Report-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)](power%20bi/)
 [![SQL Views](https://img.shields.io/badge/T--SQL-Gold_Layer_Views-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](sql)
 [![Case Study](https://img.shields.io/badge/Case%20Study-View%20Summary-2C3E50?style=for-the-badge&logo=readme&logoColor=white)](images/case-study-adventureworks.png)
 
