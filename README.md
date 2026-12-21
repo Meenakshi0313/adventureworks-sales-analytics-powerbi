@@ -1,5 +1,8 @@
 # AdventureWorks Sales Analytics (Power BI)
 
+[![SQL Views](https://img.shields.io/badge/T--SQL-Gold_Layer_Views-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](sql)
+[![Case Study](https://img.shields.io/badge/Case%20Study-View%20Summary-2C3E50?style=for-the-badge&logo=readme&logoColor=white)](images/case-study-adventureworks.png)
+
 An interactive four-page Power BI sales analytics report built on SQL Server gold-layer views (`sql/`), covering omnichannel executive performance, product and category profitability, B2C internet customer behavior, and B2B reseller logistics.
 
 > **Status:** Initial report snapshot and PNG exports are published for review; a follow-up update will replace the workbook and screenshots once tooltip number-formatting fixes are finalized.
