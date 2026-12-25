@@ -1,3 +1,14 @@
+/*
+================================================================================
+AdventureWorksDW2025 - Gold Layer DDL Views
+Database: AdventureWorksDW2025
+Schema:   gold
+Views:    dim_products, dim_customers, dim_resellers, dim_territories,
+          dim_promotions, dim_date, fact_internet_sales, fact_reseller_sales
+Purpose:  Creates clean, star-schema analytical views for Power BI reporting.
+================================================================================
+*/
+
 USE AdventureWorksDW2025;
 GO
 
@@ -27,9 +38,9 @@ SELECT
     p.StandardCost AS standard_cost,
     p.ListPrice AS list_price,
     p.DealerPrice AS dealer_price,
-    CASE 
+    CASE
         WHEN p.ListPrice > 0 THEN CAST((p.ListPrice - p.StandardCost) / p.ListPrice AS DECIMAL(10, 4))
-        ELSE 0.0
+        ELSE CAST(0 AS DECIMAL(10, 4))
     END AS list_margin_pct,
     CASE WHEN p.EndDate IS NULL THEN 'Active' ELSE 'Discontinued' END AS product_status
 FROM dbo.DimProduct p
@@ -42,49 +53,59 @@ GO
 -- 2. Gold Dimension: Customers (Internet Sales)
 CREATE OR ALTER VIEW gold.dim_customers
 AS
+WITH customer_base AS (
+    SELECT
+        c.*,
+        -- Snapshot cutoff matching AdventureWorksDW2025 reporting window
+        DATEDIFF(YEAR, c.BirthDate, CAST('2014-01-28' AS DATE)) AS age_at_cutoff,
+        LTRIM(RTRIM(c.Gender)) AS gender_clean,
+        LTRIM(RTRIM(c.MaritalStatus)) AS marital_clean,
+        LTRIM(RTRIM(c.HouseOwnerFlag)) AS owner_clean
+    FROM dbo.DimCustomer c
+)
 SELECT
-    c.CustomerKey,
-    c.CustomerAlternateKey AS customer_code,
+    cb.CustomerKey,
+    cb.CustomerAlternateKey AS customer_code,
     CONCAT(
-        c.FirstName,
-        CASE WHEN c.MiddleName IS NOT NULL AND LTRIM(RTRIM(c.MiddleName)) <> '' THEN ' ' + c.MiddleName ELSE '' END,
+        cb.FirstName,
+        CASE WHEN cb.MiddleName IS NOT NULL AND LTRIM(RTRIM(cb.MiddleName)) <> '' THEN ' ' + cb.MiddleName ELSE '' END,
         ' ',
-        c.LastName
+        cb.LastName
     ) AS customer_name,
-    CASE LTRIM(RTRIM(c.Gender))
+    CASE cb.gender_clean
         WHEN 'M' THEN 'Male'
         WHEN 'F' THEN 'Female'
         ELSE 'Unknown'
     END AS gender,
-    DATEDIFF(YEAR, c.BirthDate, CAST('2014-01-28' AS DATE)) AS age,
-    CASE 
-        WHEN DATEDIFF(YEAR, c.BirthDate, CAST('2014-01-28' AS DATE)) < 30 THEN 'Under 30'
-        WHEN DATEDIFF(YEAR, c.BirthDate, CAST('2014-01-28' AS DATE)) BETWEEN 30 AND 39 THEN '30-39'
-        WHEN DATEDIFF(YEAR, c.BirthDate, CAST('2014-01-28' AS DATE)) BETWEEN 40 AND 49 THEN '40-49'
-        WHEN DATEDIFF(YEAR, c.BirthDate, CAST('2014-01-28' AS DATE)) BETWEEN 50 AND 59 THEN '50-59'
+    cb.age_at_cutoff AS age,
+    CASE
+        WHEN cb.age_at_cutoff < 30 THEN 'Under 30'
+        WHEN cb.age_at_cutoff BETWEEN 30 AND 39 THEN '30-39'
+        WHEN cb.age_at_cutoff BETWEEN 40 AND 49 THEN '40-49'
+        WHEN cb.age_at_cutoff BETWEEN 50 AND 59 THEN '50-59'
         ELSE '60+'
     END AS age_group,
-    CASE WHEN LTRIM(RTRIM(c.MaritalStatus)) = 'M' THEN 'Married' ELSE 'Single' END AS marital_status,
-    c.YearlyIncome AS yearly_income,
-    CASE 
-        WHEN c.YearlyIncome < 40000 THEN '< $40K'
-        WHEN c.YearlyIncome < 70000 THEN '$40K - $69K'
-        WHEN c.YearlyIncome < 100000 THEN '$70K - $99K'
+    CASE WHEN cb.marital_clean = 'M' THEN 'Married' ELSE 'Single' END AS marital_status,
+    cb.YearlyIncome AS yearly_income,
+    CASE
+        WHEN cb.YearlyIncome < 40000 THEN '< $40K'
+        WHEN cb.YearlyIncome < 70000 THEN '$40K - $69K'
+        WHEN cb.YearlyIncome < 100000 THEN '$70K - $99K'
         ELSE '$100K+'
     END AS income_tier,
-    c.TotalChildren AS total_children,
-    c.EnglishEducation AS education_level,
-    c.EnglishOccupation AS occupation,
-    CASE WHEN LTRIM(RTRIM(c.HouseOwnerFlag)) = '1' THEN 'Homeowner' ELSE 'Non-Owner' END AS home_ownership,
-    c.NumberCarsOwned AS cars_owned,
-    c.CommuteDistance AS commute_distance,
-    c.DateFirstPurchase AS first_purchase_date,
+    cb.TotalChildren AS total_children,
+    cb.EnglishEducation AS education_level,
+    cb.EnglishOccupation AS occupation,
+    CASE WHEN cb.owner_clean = '1' THEN 'Homeowner' ELSE 'Non-Owner' END AS home_ownership,
+    cb.NumberCarsOwned AS cars_owned,
+    cb.CommuteDistance AS commute_distance,
+    cb.DateFirstPurchase AS first_purchase_date,
     COALESCE(g.City, 'Unknown') AS city,
     COALESCE(g.StateProvinceName, 'Unknown') AS state_province,
     COALESCE(g.EnglishCountryRegionName, 'Unknown') AS country_region
-FROM dbo.DimCustomer c
+FROM customer_base cb
 LEFT JOIN dbo.DimGeography g
-    ON c.GeographyKey = g.GeographyKey;
+    ON cb.GeographyKey = g.GeographyKey;
 GO
 
 -- 3. Gold Dimension: Resellers (Reseller Sales)
@@ -150,6 +171,7 @@ SELECT
     DayNumberOfWeek AS day_of_week_num,
     EnglishDayNameOfWeek AS day_of_week_name
 FROM dbo.DimDate
+-- Bounded to the active sales reporting range in the source extract
 WHERE FullDateAlternateKey BETWEEN '2010-12-29' AND '2014-01-28';
 GO
 
